@@ -13,7 +13,7 @@ with st.form("generator"):
     if protocol == "RTSP":
         version = st.selectbox("RTSP version", ["1.0", "2.0"])
         mode = st.radio("Generation mode", ["Single request/response", "Complete session"], horizontal=True)
-        method = st.selectbox("Method", ["OPTIONS", "DESCRIBE", "SETUP", "PLAY", "PAUSE", "TEARDOWN", "GET_PARAMETER", "SET_PARAMETER", "ANNOUNCE", "RECORD"])
+        method = st.selectbox("Method", ["OPTIONS", "DESCRIBE", "SETUP", "PLAY", "PAUSE", "TEARDOWN", "GET_PARAMETER", "SET_PARAMETER", "ANNOUNCE", "RECORD"]) if mode == "Single request/response" else "DESCRIBE"
         uri = st.text_input("Request URI", "rtsp://camera.example:554/live/stream")
         cseq = st.number_input("CSeq", min_value=0, value=1)
         session = st.text_input("Session ID", "12345678")
@@ -25,7 +25,7 @@ with st.form("generator"):
         response = st.text_input("Digest response", "z") if auth else "z"
     elif protocol == "SIP":
         mode = st.radio("Generation mode", ["Single transaction", "INVITE call flow"], horizontal=True)
-        method = st.selectbox("Method", ["OPTIONS", "REGISTER", "INVITE", "ACK", "BYE", "CANCEL", "MESSAGE", "INFO", "UPDATE", "PRACK", "SUBSCRIBE", "NOTIFY", "REFER"])
+        method = st.selectbox("Method", ["OPTIONS", "REGISTER", "INVITE", "ACK", "BYE", "CANCEL", "MESSAGE", "INFO", "UPDATE", "PRACK", "SUBSCRIBE", "NOTIFY", "REFER"]) if mode == "Single transaction" else "INVITE"
         domain = st.text_input("SIP domain", "pbx.example.com")
         caller = st.text_input("Caller", "alice")
         callee = st.text_input("Callee", "bob")
@@ -37,7 +37,8 @@ with st.form("generator"):
         host = st.text_input("Host", "www.example.com")
         path = st.text_input("Path", "/")
         status = st.selectbox("Response status", ["200", "201", "204", "301", "400", "401", "403", "404", "500", "503"])
-        reason = st.text_input("Reason phrase", "OK")
+        reasons = {"200": "OK", "201": "Created", "204": "No Content", "301": "Moved Permanently", "400": "Bad Request", "401": "Unauthorized", "403": "Forbidden", "404": "Not Found", "500": "Internal Server Error", "503": "Service Unavailable"}
+        reason = st.text_input("Reason phrase", reasons[status])
         body = st.text_area("Request body (POST/PUT/PATCH)", "")
 
     st.subheader("TCP / network settings")
