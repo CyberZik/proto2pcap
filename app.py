@@ -18,11 +18,14 @@ with st.form("generator"):
         cseq = st.number_input("CSeq", min_value=0, value=1)
         session = st.text_input("Session ID", "12345678")
         transport = st.text_input("Transport", "RTP/AVP/TCP;unicast;interleaved=0-1")
-        auth = st.checkbox("Include Digest Authorization header")
-        username = st.text_input("Digest username", "camera_user") if auth else "camera_user"
-        realm = st.text_input("Digest realm", "camera") if auth else "camera"
-        nonce = st.text_input("Digest nonce", "n") if auth else "n"
-        response = st.text_input("Digest response", "z") if auth else "z"
+        auth = st.checkbox("Include Authorization header")
+        authorization_header = st.text_area(
+            "Authorization header value (editable)",
+            'Digest username="camera_user", realm="camera", nonce="n", uri="rtsp://camera.example:554/live/stream", response="z"',
+            height=110,
+            help="Enter the value only. Do not include the 'Authorization:' field name. This is inserted verbatim as a single-line header value.",
+            disabled=not auth,
+        ) if auth else None
     elif protocol == "SIP":
         mode = st.radio("Generation mode", ["Single transaction", "INVITE call flow"], horizontal=True)
         method = st.selectbox("Method", ["OPTIONS", "REGISTER", "INVITE", "ACK", "BYE", "CANCEL", "MESSAGE", "INFO", "UPDATE", "PRACK", "SUBSCRIBE", "NOTIFY", "REFER"]) if mode == "Single transaction" else "INVITE"
@@ -58,7 +61,7 @@ with st.form("generator"):
 if submitted:
     try:
         if protocol == "RTSP":
-            conv = build_rtsp(method, uri, version, int(cseq), session, username, realm, nonce, response, transport, auth, mode == "Complete session")
+            conv = build_rtsp(method, uri, version, int(cseq), session, transport=transport, include_auth=auth, full_session=mode == "Complete session", authorization_header=authorization_header)
         elif protocol == "SIP":
             conv = build_sip(method, domain, caller, callee, client_ip, server_ip, int(client_port), int(server_port), call_id, int(cseq), "TCP", body, mode == "INVITE call flow")
         else:
@@ -72,4 +75,4 @@ if submitted:
                 st.code(msg.payload.decode("utf-8", errors="replace"), language="text")
         st.download_button("Download PCAP", pcap, file_name=f"{protocol.lower().replace('/', '-')}_conversation.pcap", mime="application/vnd.tcpdump.pcap")
     except Exception as exc:
-        st.error(str(exc))
+        st.error(f"{type(exc).__name__}: {exc}")
