@@ -40,3 +40,15 @@ def test_http_content_length_matches_body():
     headers, body = c.messages[0].payload.split(b"\r\n\r\n", 1)
     declared = int(next(line.split(b":", 1)[1] for line in headers.split(b"\r\n") if line.lower().startswith(b"content-length:")))
     assert declared == len(body) == 5
+
+
+def test_rtsp_custom_authorization_header_is_inserted_verbatim():
+    header = 'Digest username="alice", realm="cam", nonce="abc", uri="rtsp://cam/live", response="deadbeef", algorithm=MD5'
+    c = build_rtsp(method="DESCRIBE", include_auth=True, authorization_header=header)
+    assert f"Authorization: {header}\r\n".encode() in c.messages[0].payload
+
+
+def test_rtsp_authorization_header_rejects_line_breaks():
+    import pytest
+    with pytest.raises(ValueError, match="single line"):
+        build_rtsp(authorization_header="Digest abc\r\nInjected: yes")
