@@ -1,6 +1,10 @@
 .venv/
+.uv-cache/
+.uv-python/
 __pycache__/
 .pytest_cache/
+*.egg-info/
+uv.lock
 *.py[cod]
 *.pcap
 *.pcapng

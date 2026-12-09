@@ -17,12 +17,12 @@ def build_sip(method: str = "OPTIONS", domain: str = "pbx.example.com", caller: 
     from_uri = f"sip:{caller}@{domain}"
 
     def request(m: str, number: int, with_sdp: bool = False, in_dialog: bool = False) -> bytes:
-        payload = body.encode() if body and with_sdp else (b"v=0\r\no=proto2pcap 1 1 IN IP4 " + client_ip.encode() + b"\r\ns=Prototype call\r\nc=IN IP4 " + client_ip.encode() + b"\r\nt=0 0\r\nm=audio 4000 RTP/AVP 0\r\n" if with_sdp else b"")
+        payload = body.encode() if body else (b"v=0\r\no=proto2pcap 1 1 IN IP4 " + client_ip.encode() + b"\r\ns=Prototype call\r\nc=IN IP4 " + client_ip.encode() + b"\r\nt=0 0\r\nm=audio 4000 RTP/AVP 0\r\n" if with_sdp else b"")
         via_branch = branch + (f"-{m.lower()}" if in_dialog else "")
         to_value = f"<{to_uri}>;tag=server42" if in_dialog else f"<{to_uri}>"
         headers = [("Via", f"SIP/2.0/{transport} {client_ip}:{client_port};branch={via_branch}"), ("Max-Forwards", "70"), ("From", f"<{from_uri}>;tag={from_tag}"), ("To", to_value), ("Call-ID", call_id), ("CSeq", f"{number} {m}"), ("Contact", f"<{from_uri}>")]
-        if with_sdp:
-            headers.append(("Content-Type", "application/sdp"))
+        if payload:
+            headers.append(("Content-Type", "application/sdp" if with_sdp else "text/plain; charset=utf-8"))
         headers.append(("Content-Length", str(len(payload))))
         return serialize_message(f"{m} {to_uri} SIP/2.0", headers, payload)
 
@@ -47,7 +47,10 @@ def build_sip(method: str = "OPTIONS", domain: str = "pbx.example.com", caller: 
     else:
         with_sdp = method == "INVITE"
         c.add("client", request(method, cseq, with_sdp), f"SIP {method}")
-        if method != "ACK":
-            code = "100 Trying" if method == "INVITE" else "200 OK"
-            c.add("server", response(code, cseq, method), f"SIP {code}")
+        if method == "INVITE":
+            c.add("server", response("100 Trying", cseq, method), "SIP 100 Trying")
+            c.add("server", response("180 Ringing", cseq, method), "SIP 180 Ringing")
+            c.add("server", response("200 OK", cseq, method, include_sdp=True), "SIP 200 OK")
+        elif method != "ACK":
+            c.add("server", response("200 OK", cseq, method), "SIP 200 OK")
     return c

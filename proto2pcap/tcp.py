@@ -9,6 +9,14 @@ def build_packets(conversation: Conversation, config: TCPConfig | None = None):
     cfg = config or TCPConfig()
     if cfg.segment_size < 1 or cfg.segment_size > 65535:
         raise ValueError("segment_size must be between 1 and 65535")
+    if cfg.mss < 1 or cfg.mss > 65535:
+        raise ValueError("mss must be between 1 and 65535")
+    if not 1 <= cfg.client_port <= 65535 or not 1 <= cfg.server_port <= 65535:
+        raise ValueError("TCP ports must be between 1 and 65535")
+    if not 1 <= cfg.ttl <= 255:
+        raise ValueError("ttl must be between 1 and 255")
+    if not 0 <= cfg.window <= 65535:
+        raise ValueError("window must be between 0 and 65535")
     cseq, sseq = cfg.initial_client_seq, cfg.initial_server_seq
     client_next, server_next = cseq, sseq
     now = cfg.start_time
@@ -80,7 +88,7 @@ def build_packets(conversation: Conversation, config: TCPConfig | None = None):
             packet("client", "A", client_next, server_next)
         now += cfg.inter_message_delay
 
-    if cfg.include_teardown and cfg.include_handshake:
+    if cfg.include_teardown:
         packet("client", "FA", client_next, server_next)
         client_next += 1
         now += 0.01

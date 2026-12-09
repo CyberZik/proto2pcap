@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070708">
+  <title>proto2pcap — Capture Studio</title>
+  <meta name="description" content="Compose protocol-aware TCP conversations and export deterministic PCAPs.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="proto2pcap home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M5 8.5h8.5a4 4 0 0 1 4 4v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M23 19.5h-8.5a4 4 0 0 1-4-4v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="5" cy="8.5" r="2.4" fill="currentColor"/>
+            <circle cx="23" cy="19.5" r="2.4" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>proto2pcap</span>
+        <span class="version">v0.2</span>
+      </a>
+      <div class="topbar-actions">
+        <a class="docs-link" href="/api/docs" target="_blank" rel="noreferrer">API</a>
+        <div class="status-pill" id="serviceStatus" aria-live="polite">
+          <span class="status-dot"></span>
+          <span>Checking engine</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="studio-layout">
+      <aside class="protocol-rail" aria-label="Protocols">
+        <div class="rail-heading">Protocols</div>
+        <div id="protocolTabs" class="protocol-tabs" role="tablist"></div>
+        <div class="rail-note">
+          <span class="rail-note-icon">⌁</span>
+          <p>Packets are constructed offline. Nothing is transmitted.</p>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <section class="workspace-heading">
+          <div>
+            <p class="eyebrow">Capture composer</p>
+            <h1>Build a conversation.<br><span>Inspect every byte.</span></h1>
+          </div>
+          <p class="workspace-intro">Generate deterministic Ethernet, IPv4, and TCP captures tuned for parser testing, detection engineering, and reproducible labs.</p>
+        </section>
+
+        <form id="captureForm" class="composer-grid">
+          <section class="panel config-panel" aria-labelledby="protocolTitle">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">Application layer</div>
+                <h2 id="protocolTitle">RTSP</h2>
+              </div>
+              <span class="protocol-badge" id="protocolBadge">TCP / 554</span>
+            </div>
+            <p class="panel-description" id="protocolDescription"></p>
+            <div class="field-grid" id="protocolFields"></div>
+
+            <details class="network-details" open>
+              <summary>
+                <span>
+                  <span class="summary-title">Network envelope</span>
+                  <span class="summary-subtitle">Endpoints, segmentation, and TCP lifecycle</span>
+                </span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="network-grid">
+                <label class="field">
+                  <span>Client IP</span>
+                  <input data-network="client_ip" value="192.0.2.10" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>Server IP</span>
+                  <input data-network="server_ip" value="192.0.2.25" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>Client port</span>
+                  <input data-network="client_port" type="number" min="1" max="65535" value="49152">
+                </label>
+                <label class="field">
+                  <span>Server port</span>
+                  <input id="serverPort" data-network="server_port" type="number" min="1" max="65535" value="554">
+                </label>
+                <label class="field">
+                  <span>TCP MSS</span>
+                  <input data-network="mss" type="number" min="1" max="65535" value="1460">
+                </label>
+                <label class="field">
+                  <span>Segment payload</span>
+                  <input data-network="segment_size" type="number" min="1" max="65535" value="1460">
+                </label>
+              </div>
+              <div class="toggle-row">
+                <label class="toggle-control">
+                  <input data-network="include_handshake" type="checkbox" checked>
+                  <span class="toggle"></span>
+                  <span>TCP handshake</span>
+                </label>
+                <label class="toggle-control">
+                  <input data-network="include_teardown" type="checkbox" checked>
+                  <span class="toggle"></span>
+                  <span>FIN teardown</span>
+                </label>
+                <label class="toggle-control">
+                  <input data-network="tcp_options" type="checkbox" checked>
+                  <span class="toggle"></span>
+                  <span>TCP options</span>
+                </label>
+              </div>
+            </details>
+          </section>
+
+          <aside class="panel flow-panel" aria-labelledby="flowTitle">
+            <div class="panel-header compact">
+              <div>
+                <div class="panel-kicker">Live blueprint</div>
+                <h2 id="flowTitle">Conversation flow</h2>
+              </div>
+              <span class="live-indicator"><i></i> Ready</span>
+            </div>
+
+            <div class="endpoint-row">
+              <div class="endpoint client-endpoint">
+                <span class="endpoint-icon">C</span>
+                <div><strong>Client</strong><small id="clientEndpoint">192.0.2.10:49152</small></div>
+              </div>
+              <div class="endpoint-line"><span></span></div>
+              <div class="endpoint server-endpoint">
+                <span class="endpoint-icon">S</span>
+                <div><strong>Server</strong><small id="serverEndpoint">192.0.2.25:554</small></div>
+              </div>
+            </div>
+
+            <ol class="flow-list" id="flowList"></ol>
+
+            <div class="capture-stats" id="captureStats">
+              <div><span>Layer stack</span><strong>ETH · IPv4 · TCP</strong></div>
+              <div><span>Output</span><strong>Classic PCAP</strong></div>
+              <div><span>Timestamp model</span><strong>Deterministic</strong></div>
+            </div>
+
+            <button class="generate-button" id="generateButton" type="submit">
+              <span class="button-shine"></span>
+              <span class="button-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="button-copy"><strong>Generate capture</strong><small>Build and download .pcap</small></span>
+              <span class="button-loader" aria-hidden="true"></span>
+            </button>
+            <p class="generate-note">Offline generation · no network transmission</p>
+          </aside>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-icon"></span>
+    <div><strong id="toastTitle"></strong><span id="toastMessage"></span></div>
+  </div>
+
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

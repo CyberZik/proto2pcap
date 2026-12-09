@@ -22,3 +22,18 @@ def test_payload_is_segmented_at_configured_size():
     packets = build_packets(c, TCPConfig(segment_size=1000, include_teardown=False))
     payload_lengths = [len(bytes(p[scapy.Raw].load)) for p in packets if p.haslayer(scapy.Raw)]
     assert payload_lengths == [1000, 1000, 500]
+
+
+def test_invalid_mss_is_rejected_cleanly():
+    c = Conversation("test")
+    c.add("client", b"data")
+    with pytest.raises(ValueError, match="mss"):
+        build_packets(c, TCPConfig(mss=0))
+
+
+def test_teardown_can_be_generated_without_handshake():
+    c = Conversation("test")
+    c.add("client", b"data")
+    packets = build_packets(c, TCPConfig(include_handshake=False, include_teardown=True))
+    flags = [str(p[scapy.TCP].flags) for p in packets]
+    assert flags[-4:] == ["FA", "A", "FA", "A"]
