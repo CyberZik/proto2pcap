@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proto2pcap"
+version = "0.1.0"
+description = "Protocol-aware synthetic TCP conversation and PCAP generator"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "CyberZik"}]
+dependencies = ["scapy>=2.5.0", "streamlit>=1.32.0"]
+
+[project.scripts]
+proto2pcap = "proto2pcap.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["proto2pcap*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
