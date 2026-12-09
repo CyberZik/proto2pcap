@@ -98,5 +98,7 @@ def write_pcap(conversation: Conversation, config: TCPConfig | None = None) -> b
     writer = PcapWriter(buffer, linktype=1, sync=True)
     for pkt in build_packets(conversation, config):
         writer.write(pkt)
-    writer.close()
+    # PcapWriter.close() closes the caller-owned BytesIO too. Flush the
+    # completed capture and copy its bytes before the buffer is released.
+    writer.flush()
     return buffer.getvalue()
